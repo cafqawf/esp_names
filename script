@@ -1,0 +1,64 @@
+local Players = game:GetService("Players")
+local CoreGui = game:GetService("CoreGui")
+local LocalPlayer = Players.LocalPlayer
+
+local ESP_COLOR = Color3.fromRGB(255, 255, 255)
+local FILL_TRANSPARENCY = 0.5
+local OUTLINE_TRANSPARENCY = 0
+
+local function removeHighlight(character)
+    for _, obj in ipairs(CoreGui:GetChildren()) do
+        if obj:IsA("Highlight") and obj.Adornee == character then
+            obj:Destroy()
+        end
+    end
+end
+
+local function updateHighlight(player)
+    if player.Character then
+        removeHighlight(player.Character)
+    end
+
+    if player ~= LocalPlayer and (player.Team ~= LocalPlayer.Team or player.Team == nil) then
+        player.CharacterAdded:Connect(function(character)
+            wait(0.5)
+            updateHighlight(player)
+        end)
+
+        if player.Character then
+            local highlight = Instance.new("Highlight")
+            highlight.Name = "Enemy_ESP"
+            highlight.FillColor = ESP_COLOR
+            highlight.OutlineColor = ESP_COLOR
+            highlight.FillTransparency = FILL_TRANSPARENCY
+            highlight.OutlineTransparency = OUTLINE_TRANSPARENCY
+            highlight.Adornee = player.Character
+            highlight.Parent = CoreGui
+        end
+    end
+end
+
+local function setupPlayer(player)
+    player:GetPropertyChangedSignal("Team"):Connect(function()
+        updateHighlight(player)
+    end)
+    updateHighlight(player)
+end
+
+for _, player in ipairs(Players:GetPlayers()) do
+    setupPlayer(player)
+end
+
+Players.PlayerAdded:Connect(setupPlayer)
+
+LocalPlayer:GetPropertyChangedSignal("Team"):Connect(function()
+    for _, player in ipairs(Players:GetPlayers()) do
+        updateHighlight(player)
+    end
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+    if player.Character then
+        removeHighlight(player.Character)
+    end
+end)
